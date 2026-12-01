@@ -241,3 +241,19 @@
 
 
 
+
+### إصلاحات مصادقة iOS وتجهيز بناء Release — 2026-12-01 (ضمن المرحلة 6 / تجهيز iOS)
+- **إصلاح Google Sign-In على iOS**: تصحيح `CFBundleURLSchemes` في `mobile/ios/Runner/Info.plist` ليطابق `REVERSED_CLIENT_ID` في `mobile/ios/Runner/GoogleService-Info.plist` (`com.googleusercontent.apps.772438105367-ntrdrg37150ombne49ba46t1gletpt15`).
+- **إصلاح حذف الحساب لمستخدمي Apple**: تحديث `deleteAccount` في `mobile/lib/features/auth/data/auth_remote_data_source.dart` لطلب اعتماد Apple مرة واحدة مع `nonce` وإعادة المصادقة قبل `user.delete()`، ونقل `revokeTokenWithAuthorizationCode` إلى ما بعد الحذف بشكل غير معطّل، مع تصحيح عرض أخطاء المزود في `mobile/lib/features/profile/presentation/screens/more_screen.dart`.
+- **تجهيز الخصوصية وسجلات Release**:
+  - تحديث `AppStrings.privacy` في `mobile/lib/core/resources/app_strings.dart` لإزالة النص التذكيري وربطه بروابط الدعم (`https://juniorboyboxing.com/support`) وسياسة الخصوصية (`https://www.termsfeed.com/live/235fc572-f7cb-4674-a401-5a1343866db4`).
+  - ربط مفاتيح `AppDebugConfig` في `mobile/lib/core/config/app_debug_config.dart` بـ `kDebugMode` لتعطيل سجلات التصحيح تلقائيًا في بناء Release.
+- **التحقق المحلي**:
+  - `plutil -lint ios/Runner/Info.plist`: نجح (`OK`).
+  - `flutter analyze --no-pub`: نجح دون مشاكل (`No issues found!`).
+  - `flutter build ios --release --no-codesign`: نجح (`Built build/ios/iphoneos/Runner.app (90.4MB)`).
+  - `flutter test --no-pub`: فشل على الجهاز الحالي بسبب خطأ تجميعي داخل نسخة Flutter SDK نفسها (`flutter_macos_3.47.4-stable/packages/flutter/lib/src/semantics/semantics.dart` — `SemanticsRole.slider`).
+- **ما بقي / عوائق خارجية قبل النشر**:
+  - اختبار Google Sign-In وApple Delete Account فعليًا على جهاز iPhone أو محاكي.
+  - التحقق من إعدادات APNs وApp Check وStripe على بيئة TestFlight/الإنتاج.
+  - عمل Archive موقع في Xcode ورفعه إلى TestFlight ثم App Store Connect مع حساب تجريبي ولقطات الشاشة.

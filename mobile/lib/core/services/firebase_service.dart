@@ -8,6 +8,7 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_performance/firebase_performance.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../../firebase_options.dart';
 
 abstract final class FirebaseService {
@@ -80,6 +81,24 @@ abstract final class FirebaseService {
       await FirebasePerformance.instance.setPerformanceCollectionEnabled(
         !kDebugMode,
       );
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser != null) {
+        try {
+          await currentUser.reload().timeout(const Duration(seconds: 5));
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'user-not-found' ||
+              e.code == 'user-disabled' ||
+              e.code == 'user-token-expired' ||
+              e.code == 'invalid-user-token') {
+            await FirebaseAuth.instance.signOut();
+            if (Hive.isBoxOpen('jbb_cache')) {
+              await Hive.box('jbb_cache').clear();
+            }
+          }
+        } catch (_) {
+          // Offline or timeout: keep cached session so offline mode still works.
+        }
+      }
     }
   }
 }

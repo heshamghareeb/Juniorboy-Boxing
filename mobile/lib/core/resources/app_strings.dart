@@ -58,7 +58,7 @@ abstract final class AppStrings {
   static const tagline = 'DISCIPLINE BUILDS CHAMPIONS';
   static const address = '';
   static const privacy =
-      'Your account information is used to manage gym memberships, bookings and communication. Card information is handled by Stripe and is not stored by the gym application. Parents and guardians manage accounts for children. Contact the gym to request access to or deletion of your information. Payment records may be retained for accounting obligations. The gym must review and publish its final privacy policy before public launch.';
+      'Your account information is used to manage gym memberships, bookings and communication. Card information is handled by Stripe and is not stored by the gym application. Parents and guardians manage accounts for children. You can delete your account directly from the More screen or contact us at https://juniorboyboxing.com/support to request access to or deletion of your information. Payment records may be retained for accounting obligations.\n\nFull Privacy Policy:\nhttps://www.termsfeed.com/live/235fc572-f7cb-4674-a401-5a1343866db4';
   static const termsOfParticipationTitle =
       'Terms of Participation & Liability Disclaimer';
   static const termsOfParticipationBody =

@@ -386,15 +386,17 @@ class _DeleteAccountConfirmDialogState
         debugPrint('   └── Stack: $stack');
       }
       if (!mounted) return;
+      final isPasswordError =
+          widget.requiresPassword &&
+          e is FirebaseAuthException &&
+          (e.code == 'wrong-password' || e.code == 'invalid-credential');
       setState(() {
         _isLoading = false;
-        if (e is FirebaseAuthException &&
-            (e.code == 'wrong-password' || e.code == 'invalid-credential')) {
+        if (isPasswordError) {
           _errorText = AppStrings.uiWrongPassword;
         }
       });
-      if (e is! FirebaseAuthException ||
-          (e.code != 'wrong-password' && e.code != 'invalid-credential')) {
+      if (!isPasswordError) {
         showMessage(context, friendlyError(e));
       }
     }

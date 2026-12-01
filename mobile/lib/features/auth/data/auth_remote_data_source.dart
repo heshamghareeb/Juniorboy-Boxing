@@ -335,29 +335,38 @@ class AuthRemoteDataSource {
       }
     }
 
+    String? appleAuthCode;
     if (isApple) {
-      _logDelete('#2 [Apple] Apple Sign-In detected. Requesting authorization credential for token revocation...');
+      _logDelete('#2 [Apple] Apple Sign-In detected. Requesting authorization credential...');
       try {
+        final rawNonce = _generateNonce();
+        final hashedNonce = sha256.convert(utf8.encode(rawNonce)).toString();
         final appleCredential = await SignInWithApple.getAppleIDCredential(
           scopes: [],
+          nonce: hashedNonce,
         );
-        final authCode = appleCredential.authorizationCode;
-        if (authCode.isNotEmpty) {
-          _logDelete('#2a [Apple] Revoking Apple token via revokeTokenWithAuthorizationCode...');
-          await auth.revokeTokenWithAuthorizationCode(authCode);
-          _logDelete('#2b [Apple] Apple token successfully revoked.');
-        } else {
-          _logDelete('#2a [Apple] Warning: authCode is empty, skipping token revocation.');
-        }
+        appleAuthCode = appleCredential.authorizationCode;
+
+        _logDelete('#2a [Apple] Re-authenticating user with Apple credential...');
+        final credential = OAuthProvider('apple.com').credential(
+          idToken: appleCredential.identityToken,
+          rawNonce: rawNonce,
+          accessToken: appleCredential.authorizationCode,
+        );
+        await user.reauthenticateWithCredential(credential);
+        _logDelete('#2b [Apple] Re-authentication successful!');
       } on SignInWithAppleAuthorizationException catch (e) {
         if (e.code == AuthorizationErrorCode.canceled) {
           _logDelete('#2 [Apple] User canceled Apple authorization dialog.');
-          return;
+          throw FirebaseAuthException(
+            code: 'canceled',
+            message: 'Account deletion was canceled.',
+          );
         }
         _logDeleteError('#2 [Apple] SignInWithAppleAuthorizationException: code=${e.code} | message=${e.message}');
         rethrow;
       } catch (e) {
-        _logDeleteError('#2 [Apple] Failed to revoke Apple token: $e');
+        _logDeleteError('#2 [Apple] Apple re-authentication failed: $e');
         rethrow;
       }
     } else {
@@ -452,6 +461,16 @@ class AuthRemoteDataSource {
     } catch (e) {
       _logDeleteError('#5 user.delete() failed with unexpected error: $e');
       rethrow;
+    }
+
+    _logDelete('#5a Revoking Apple token if available...');
+    if (appleAuthCode != null && appleAuthCode.isNotEmpty) {
+      try {
+        await auth.revokeTokenWithAuthorizationCode(appleAuthCode);
+        _logDelete('#5b Apple token successfully revoked.');
+      } catch (e) {
+        _logDeleteError('#5b [Apple] Non-fatal error revoking Apple token: $e');
+      }
     }
 
     _logDelete('#6 Clearing local cache (Hive)...');
